@@ -1,8 +1,54 @@
-name: Android build
-on: workflow_dispatch
+name: Build Authentix v0.4
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
-  check:
+  apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ZIP: "authentix-v0.4 (5).zip"
+      APK: Authentix-v0.4.apk
+      MODEL_URL: https://huggingface.co/nakas/gpttrace-cf-vit-ft-v1/resolve/207a51024ecfba7c6c1e5839cb3fdf80dc4b8ac1/onnx/model_int8.onnx
+      MODEL_SHA256: 9eeafb1e166965d02071f276effe2e054162908e9ff2896fd557a6768ca5e452
     steps:
-      - uses: actions/checkout@v4
-      - run: echo 'Build configuration pending source upload'
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, flutter-version: 3.47.9}
+      - name: Extract source
+        run: unzip -q "$ZIP" -d src
+      - name: Download and verify model
+        working-directory: src
+        run: |
+          mkdir -p assets/models
+          curl -fL --retry 3 -o assets/models/detector.onnx "$MODEL_URL"
+          echo "$MODEL_SHA256  assets/models/detector.onnx" | sha256sum -c
+      - name: Prepare Android project
+        working-directory: src
+        run: |
+          flutter create --platforms=android --project-name authentix .
+          rm -rf test analysis_options.yaml
+          cp native/MainActivity.kt android/app/src/main/kotlin/com/example/authentix/
+          echo "-keep class ai.onnxruntime.** { *; }" > android/app/proguard-rules.pro
+          flutter pub get
+      - name: Test
+        working-directory: src
+        run: |
+          dart analyze lib tool
+          dart run tool/selftest.dart
+      - name: Build APK
+        working-directory: src
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/$APK"
+      - name: Verify signature
+        run: |
+          T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$T/apksigner" verify --print-certs "$APK"
+          "$T/aapt2" dump permissions "$APK"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v0.4-build-$GITHUB_RUN_NUMBER" "$APK" --title "Authentix v0.4 test build" --notes "Test-signed. Accuracy not measured."
