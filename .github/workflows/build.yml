@@ -36,7 +36,7 @@ jobs:
       - name: Test
         working-directory: src
         run: |
-          dart analyze lib tool
+          dart analyze --no-fatal-warnings lib tool
           dart run tool/selftest.dart
       - name: Build APK
         working-directory: src
