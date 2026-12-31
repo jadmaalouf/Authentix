@@ -29,6 +29,9 @@ jobs:
         working-directory: src
         run: |
           flutter create --platforms=android --project-name authentix .
+          echo 'iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQAAAAB6p1GqAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAABAUlEQVR4nO3VvRGCQBCG4T10HAMKILIGSrAU7cJMSrEUSrCEyyQ0MGKQNYDR++GdMXXcLwKe291jhh8Ri8Vi+e+c4LobgpMiPC4ASgGoabaOyxUuWhXAhqAiOMBopzC8iNd9TkuCOun8PlIRDdoV+YoE5tvbZTDf3lHSnFV1FKf5ruaGTQrThW0+fEqdwbzbFipWArAmqAgOAK4B6AWgI/AEe4CnADwI7gSeoCUQg69ACbhVQ9ASeIKOYCB4EkSPYQSeoCPoCZQgmR6AbwBuVNET4PCfhihOlT7I3AorRoKBoCO4LO7EBX/CpALhQXBdHBH8odIKhB5A0/fNYrFY/isvLlA5S0ubUIgAAAAASUVORK5CYII=' | base64 -d > /tmp/authentix-icon.png
+          for icon in android/app/src/main/res/mipmap-*/ic_launcher.png; do cp /tmp/authentix-icon.png "$icon"; done
+          sed -i 's/android:label="authentix"/android:label="Authentix"/' android/app/src/main/AndroidManifest.xml
           rm -rf test analysis_options.yaml
           cp native/MainActivity.kt android/app/src/main/kotlin/com/example/authentix/
           echo "-keep class ai.onnxruntime.** { *; }" > android/app/proguard-rules.pro
